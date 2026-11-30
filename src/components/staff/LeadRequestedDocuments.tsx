@@ -19,15 +19,24 @@ function monthLabel(iso: string): string {
   return new Date(`${iso}T00:00:00`).toLocaleDateString("en-ZA", { month: "short", year: "numeric" });
 }
 
+// Owner decision (30 Nov 2026): 3 months of bank statements are requested.
+const BANK_MONTHS_REQUIRED = 3;
+
+function distinctMonths(have: CoordDocument[]): string[] {
+  return [...new Set(have.map((d) => d.period_start).filter((p): p is string => !!p))].sort().reverse();
+}
+
+function slotComplete(type: DocumentType, have: CoordDocument[]): boolean {
+  return type === "bank_statement" ? distinctMonths(have).length >= BANK_MONTHS_REQUIRED : have.length > 0;
+}
+
 function Slot({ entity, type, hint, have }: { entity: CoordEntity; type: DocumentType; hint?: string; have: CoordDocument[] }) {
   const upload = useCoordinatorUpload();
   const [file, setFile] = useState<File | null>(null);
   const [month, setMonth] = useState("");
   const monthly = type === "bank_statement";
-  const received = have.length > 0;
-  const months = monthly
-    ? [...new Set(have.map((d) => d.period_start).filter((p): p is string => !!p))].sort().reverse()
-    : [];
+  const received = slotComplete(type, have);
+  const months = monthly ? distinctMonths(have) : [];
 
   const pick = (f: File | null) => {
     if (!f) return setFile(null);
@@ -59,7 +68,7 @@ function Slot({ entity, type, hint, have }: { entity: CoordEntity; type: Documen
         </span>
         <span className="block text-xs text-muted-foreground">
           {monthly
-            ? months.length ? `Months in: ${months.map(monthLabel).join(", ")}` : "No months uploaded yet"
+            ? `${Math.min(months.length, BANK_MONTHS_REQUIRED)} of ${BANK_MONTHS_REQUIRED} months in${months.length ? `: ${months.map(monthLabel).join(", ")}` : ""}`
             : received ? `Uploaded (${have.length === 1 ? "1 copy" : `${have.length} copies`})` : "Still missing"}
         </span>
         {hint ? <span className="block text-xs text-muted-foreground">{hint}</span> : null}
@@ -85,7 +94,7 @@ export function LeadRequestedDocuments({ leadId, docs }: { leadId: string; docs:
   const entity: CoordEntity = { kind: "lead", id: leadId };
   const checklist = useDocumentChecklist(leadId);
   const usable = (docs ?? []).filter((d) => d.is_current_version && d.verification_status !== "rejected" && d.status !== "rejected");
-  const missing = QUALIFYING_PACK.filter((p) => !usable.some((d) => d.document_type === p.type)).length;
+  const missing = QUALIFYING_PACK.filter((p) => !slotComplete(p.type, usable.filter((d) => d.document_type === p.type))).length;
 
   return (
     <section aria-label="Documents requested" className="rounded-md border border-border bg-white p-3">

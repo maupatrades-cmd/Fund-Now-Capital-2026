@@ -185,7 +185,7 @@ export function typesInCategory(category: DocumentCategory): TypeMeta[] {
 export const QUALIFYING_PACK: { type: DocumentType; hint?: string }[] = [
   { type: "cipc_cert" },
   { type: "tax_clearance" },
-  { type: "bank_statement", hint: "One upload per month. Choose the month each statement covers." },
+  { type: "bank_statement", hint: "The last 3 months: one upload per month. Choose the month each statement covers." },
   { type: "id_copy", hint: "The business owner's ID." },
   { type: "proof_of_address" },
 ];
