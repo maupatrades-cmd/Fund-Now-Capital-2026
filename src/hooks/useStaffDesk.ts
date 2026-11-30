@@ -362,6 +362,31 @@ export function useRegisterIntake() {
   });
 }
 
+// The rest of the owner's lead form on a staff-registered file (owner, 30 Nov 2026; 20261130090000). Only the keys sent
+// are written. The function returns the lead id; anything else means the details were NOT saved, so the caller must
+// say so loudly (Supabase can fail without an error).
+export type LeadDetailsInput = Partial<{
+  entity_type: string | null; industry_id: string | null; sub_industry_id: string | null; sector_notes: string | null;
+  website: string | null; trading_history_months: number | null; employee_range: string | null;
+  monthly_turnover_range: string | null; annual_turnover: number | null; contact_role: string | null;
+  contact_id_number: string | null; physical_address: string | null; registered_address: string | null;
+  region: string | null; funding_purpose: string[]; funding_timeline: string | null; has_existing_debt: boolean;
+  existing_debt_details: { notes: string } | null; security_available: string[]; follow_up_date: string | null;
+  initial_notes: string | null;
+}>;
+
+export function useSetLeadDetails() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (i: { leadId: string; details: LeadDetailsInput }) => {
+      const saved = await rpc<string | null>("staff_set_lead_details", { p_lead_id: i.leadId, p_details: i.details });
+      if (saved !== i.leadId) throw new Error("The lead details were not saved. Press Save the details again.");
+      return saved;
+    },
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["staff-intake-queue"] }); },
+  });
+}
+
 // One document on the file's confirmed catalogue list, at the versions the file was pinned to.
 export type ChecklistRow = {
   doc_code: string; title: string; requirement: "required" | "conditional" | "optional" | "required_later";

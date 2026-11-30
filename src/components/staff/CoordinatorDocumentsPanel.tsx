@@ -3,9 +3,10 @@ import { Download, Eye, Loader2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { errorText, primaryButton, selectClass } from "@/components/staff/StaffShell";
 import { UploadedByBadge } from "@/components/documents/DocumentBadges";
+import { LeadRequestedDocuments } from "@/components/staff/LeadRequestedDocuments";
 import { DOCUMENT_CATEGORIES, DOCUMENT_TYPES, docTypeLabel, formatFileSize, isPeriodScoped, type DocumentType } from "@/lib/documents";
 import {
-  DOC_MIME, MAX_DOC_BYTES, openCoordinatorDocument, useCoordinatorDocuments, useCoordinatorUpload,
+  DOC_MIME, MAX_DOC_BYTES, monthBounds, openCoordinatorDocument, useCoordinatorDocuments, useCoordinatorUpload,
   type CoordDocument, type CoordEntity,
 } from "@/hooks/useCoordinatorDocuments";
 
@@ -13,21 +14,15 @@ import {
 // bank statements included; open (logged). No delete and no verification: those stay with the Director.
 const inputClass = "flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm";
 
-function monthBounds(month: string): { start: string; end: string } | null {
-  if (!/^\d{4}-\d{2}$/.test(month)) return null;
-  const [y, m] = month.split("-").map(Number);
-  const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
-  return { start: `${month}-01`, end: `${month}-${String(last).padStart(2, "0")}` };
-}
-
 function periodText(d: CoordDocument): string {
   if (!d.period_start) return "";
   const s = new Date(`${d.period_start}T00:00:00`);
   return ` · ${s.toLocaleDateString("en-ZA", { month: "short", year: "numeric" })}`;
 }
 
-export function CoordinatorDocumentsPanel({ leadId }: { leadId: string }) {
-  const [open, setOpen] = useState(false);
+// defaultOpen: the New lead page opens it straight after registering, so the requested documents can go in at once.
+export function CoordinatorDocumentsPanel({ leadId, defaultOpen = false }: { leadId: string; defaultOpen?: boolean }) {
+  const [open, setOpen] = useState(defaultOpen);
   const entity: CoordEntity = { kind: "lead", id: leadId };
   const docs = useCoordinatorDocuments(open ? entity : null);
   const upload = useCoordinatorUpload();
@@ -68,9 +63,11 @@ export function CoordinatorDocumentsPanel({ leadId }: { leadId: string }) {
   };
 
   return (
-    <details className="rounded-lg border border-border bg-slate-50/60 px-3 py-2" onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}>
+    <details open={defaultOpen || undefined} className="rounded-lg border border-border bg-slate-50/60 px-3 py-2" onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}>
       <summary className="cursor-pointer text-xs font-semibold text-brand-navy">Documents</summary>
       <div className="mt-2 space-y-3">
+        {open ? <LeadRequestedDocuments leadId={leadId} docs={docs.data} /> : null}
+        <h3 className="text-xs font-bold text-brand-navy">All documents on this file</h3>
         {docs.isLoading ? <p className="text-xs text-muted-foreground">Loading documents…</p> : null}
         {docs.error ? <p role="alert" className="text-xs text-red-600">{errorText(docs.error)}</p> : null}
         {docs.data && docs.data.length === 0 ? <p className="text-xs text-muted-foreground">No documents uploaded yet.</p> : null}
@@ -99,6 +96,7 @@ export function CoordinatorDocumentsPanel({ leadId }: { leadId: string }) {
           </ul>
         ) : null}
 
+        <h3 className="text-xs font-bold text-brand-navy">Upload another document</h3>
         <form onSubmit={submit} className="grid gap-2 sm:grid-cols-2">
           <label className="text-xs font-semibold text-brand-navy">Document type
             <select className={selectClass} value={type} onChange={(e) => setType(e.target.value as DocumentType)} aria-label="Document type">

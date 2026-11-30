@@ -179,6 +179,17 @@ export function typesInCategory(category: DocumentCategory): TypeMeta[] {
   return DOCUMENT_TYPES.filter((t) => t.category === category);
 }
 
+// The documents a lead needs before the Director can qualify it. Mirrors the server-side qualification gate
+// lead_required_docs_missing() (B3.2): CIPC certificate + tax clearance, bank statements, ID copy + proof of address.
+// Used for the "documents requested" checklist on staff screens until the Director confirms per-funding-type lists.
+export const QUALIFYING_PACK: { type: DocumentType; hint?: string }[] = [
+  { type: "cipc_cert" },
+  { type: "tax_clearance" },
+  { type: "bank_statement", hint: "One upload per month. Choose the month each statement covers." },
+  { type: "id_copy", hint: "The business owner's ID." },
+  { type: "proof_of_address" },
+];
+
 // Structured client-PII types partners can never read (mirrors the RLS exclusion
 // list in documents_partner_read_own_uploads). Surfaced in the UI as an
 // "owner-only" marker.

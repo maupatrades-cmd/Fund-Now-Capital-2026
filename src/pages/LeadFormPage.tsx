@@ -16,17 +16,14 @@ import {
 } from "@/hooks/useLeads";
 import { REFERRED_BY } from "@/lib/leads";
 import { isValidSaCell, normaliseSaCell } from "@/lib/sa-validation";
+import { Fieldset, LeadDetailSections, LeadField as Field, LeadNotesSection } from "@/components/leads/LeadDetailFields";
 import {
-  Fieldset,
-  LeadDetailSections,
-  LeadField as Field,
-  LeadNotesSection,
   leadFormSchema as schema,
   leadInputCls as inputCls,
   strOrNull,
   toNum,
   type LeadFormValues as FormValues,
-} from "@/components/leads/LeadDetailFields";
+} from "@/lib/lead-form";
 
 export default function LeadFormPage() {
   const { id } = useParams();
