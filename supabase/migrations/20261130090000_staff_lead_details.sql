@@ -159,7 +159,8 @@ begin
     if v_txt is not null and length(v_txt) > 1000 then raise exception 'Keep the debt details under 1000 characters'; end if;
     v_debtd := case when v_txt is null then null else jsonb_build_object('notes', v_txt) end;
   end if;
-  if not coalesce(v_debt, case when d ? 'has_existing_debt' then false else v_lead.has_existing_debt end) then
+  if (d ? 'has_existing_debt' or d ? 'existing_debt_details')
+     and not coalesce(case when d ? 'has_existing_debt' then v_debt else v_lead.has_existing_debt end, false) then
     v_debtd := null;  -- no debt, no debt details
     d := d || jsonb_build_object('existing_debt_details', null);
   end if;
