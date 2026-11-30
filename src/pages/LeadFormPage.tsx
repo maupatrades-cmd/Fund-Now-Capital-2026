@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
 import { ArrowLeft, AlertTriangle, Ban } from "lucide-react";
 import { toast } from "sonner";
 import { useReferralPartners } from "@/hooks/useClients";
@@ -15,85 +14,16 @@ import {
   type LeadInput,
   type LeadDuplicate,
 } from "@/hooks/useLeads";
+import { REFERRED_BY } from "@/lib/leads";
+import { isValidSaCell, normaliseSaCell } from "@/lib/sa-validation";
+import { Fieldset, LeadDetailSections, LeadField as Field, LeadNotesSection } from "@/components/leads/LeadDetailFields";
 import {
-  ENTITY_TYPES,
-  EMPLOYEE_RANGES,
-  TURNOVER_RANGES,
-  FUNDING_TIMELINES,
-  FUNDING_PURPOSES,
-  SECURITY_OPTIONS,
-  REFERRED_BY,
-} from "@/lib/leads";
-import {
-  isValidCipc,
-  isValidSAIdNumber,
-  isValidSaCell,
-  normaliseSaCell,
-  formatSaIdSummary,
-} from "@/lib/sa-validation";
-
-const schema = z.object({
-  business_name: z.string().trim().min(1, "Business name is required"),
-  entity_type: z.string().optional().default(""),
-  cipc_number: z
-    .string()
-    .optional()
-    .default("")
-    .refine((v) => !v || isValidCipc(v), "Format: YYYY/NNNNNN/NN"),
-  industry_id: z.string().optional().default(""),
-  sub_industry_id: z.string().optional().default(""),
-  sector_notes: z.string().optional().default(""),
-  website: z.string().optional().default(""),
-  trading_history_months: z.string().optional().default(""),
-  employee_range: z.string().optional().default(""),
-  monthly_turnover_range: z.string().optional().default(""),
-  annual_turnover: z.string().optional().default(""),
-  contact_name: z.string().trim().min(1, "Contact name is required"),
-  contact_role: z.string().optional().default(""),
-  contact_cell: z
-    .string()
-    .optional()
-    .default("")
-    .refine((v) => !v || isValidSaCell(v), "Enter a valid SA cell (0.. or +27..)"),
-  contact_email: z
-    .string()
-    .optional()
-    .default("")
-    .refine((v) => !v || z.email().safeParse(v).success, "Enter a valid email"),
-  contact_id_number: z
-    .string()
-    .optional()
-    .default("")
-    .refine((v) => !v || isValidSAIdNumber(v), "Not a valid SA ID number — check the digits"),
-  physical_address: z.string().optional().default(""),
-  registered_address: z.string().optional().default(""),
-  region: z.string().optional().default(""),
-  funding_amount: z.string().optional().default(""),
-  funding_purpose: z.array(z.string()).optional().default([]),
-  funding_timeline: z.string().optional().default(""),
-  has_existing_debt: z.boolean().optional().default(false),
-  existing_debt_details: z.string().optional().default(""),
-  security_available: z.array(z.string()).optional().default([]),
-  referred_by: z.string().optional().default("self"),
-  referred_by_other: z.string().optional().default(""),
-  loaded_on_behalf: z.boolean().optional().default(false),
-  original_referrer_id: z.string().optional().default(""),
-  initial_notes: z.string().optional().default(""),
-  follow_up_date: z.string().optional().default(""),
-});
-
-type FormValues = z.input<typeof schema>;
-
-const inputCls =
-  "w-full rounded-lg border border-border bg-white px-3 py-2.5 text-sm text-brand-navy outline-none focus:border-brand-teal focus:ring-2 focus:ring-brand-teal/20";
-const labelCls = "block text-sm font-medium text-brand-navy mb-1.5";
-const errCls = "mt-1 text-xs text-red-600";
-
-const toNum = (v: string | undefined) => {
-  const n = Number(v);
-  return v && Number.isFinite(n) ? n : null;
-};
-const strOrNull = (v: string | undefined) => (v && v.trim() ? v.trim() : null);
+  leadFormSchema as schema,
+  leadInputCls as inputCls,
+  strOrNull,
+  toNum,
+  type LeadFormValues as FormValues,
+} from "@/lib/lead-form";
 
 export default function LeadFormPage() {
   const { id } = useParams();
@@ -273,12 +203,8 @@ function LeadForm({
   const [pending, setPending] = useState<FormValues | null>(null);
   const [confirmText, setConfirmText] = useState("");
 
-  const industryId = watch("industry_id");
   const referredBy = watch("referred_by");
-  const hasDebt = watch("has_existing_debt");
   const loadedOnBehalf = watch("loaded_on_behalf");
-  const idSummary = formatSaIdSummary(watch("contact_id_number") ?? "");
-  const subOptions = industries.find((i) => i.id === industryId)?.sub_industries ?? [];
 
   const clearGate = () => {
     setBlockMatch(null);
@@ -347,135 +273,7 @@ function LeadForm({
       <form onSubmit={handleSubmit(guardedSubmit)} className="space-y-6">
         <h2 className="text-lg font-semibold text-brand-navy">{isEdit ? "Edit lead" : "Add lead"}</h2>
 
-        {/* Business info */}
-        <Fieldset title="Business info">
-          <Field label="Business name" error={errors.business_name?.message} full>
-            <input className={inputCls} {...register("business_name")} />
-          </Field>
-          <Field label="Entity type">
-            <select className={inputCls} {...register("entity_type")}>
-              <option value="">Not set</option>
-              {ENTITY_TYPES.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-            </select>
-          </Field>
-          <Field label="CIPC number" error={errors.cipc_number?.message}>
-            <input className={inputCls} placeholder="YYYY/NNNNNN/NN" {...register("cipc_number")} />
-          </Field>
-          <Field label="Industry">
-            <select
-              className={inputCls}
-              {...register("industry_id", { onChange: () => setValue("sub_industry_id", "") })}
-            >
-              <option value="">Not set</option>
-              {industries.map((i) => (
-                <option key={i.id} value={i.id}>{i.name}{i.active ? "" : " (inactive)"}</option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Sub-industry">
-            <select className={inputCls} disabled={!industryId} {...register("sub_industry_id")}>
-              <option value="">{industryId ? "Not set" : "Select an industry first"}</option>
-              {subOptions.map((s) => (
-                <option key={s.id} value={s.id}>{s.name}{s.active ? "" : " (inactive)"}</option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Website">
-            <input className={inputCls} placeholder="https://…" {...register("website")} />
-          </Field>
-          <Field label="Sector notes" full>
-            <textarea rows={2} className={inputCls} {...register("sector_notes")} />
-          </Field>
-        </Fieldset>
-
-        {/* Trading & scale */}
-        <Fieldset title="Trading & scale">
-          <Field label="Trading history (months)">
-            <input type="number" min="0" className={inputCls} {...register("trading_history_months")} />
-          </Field>
-          <Field label="Employees">
-            <select className={inputCls} {...register("employee_range")}>
-              <option value="">Not set</option>
-              {EMPLOYEE_RANGES.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-            </select>
-          </Field>
-          <Field label="Monthly turnover">
-            <select className={inputCls} {...register("monthly_turnover_range")}>
-              <option value="">Not set</option>
-              {TURNOVER_RANGES.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-            </select>
-          </Field>
-          <Field label="Annual turnover (R)">
-            <input type="number" min="0" step="1000" className={inputCls} {...register("annual_turnover")} />
-          </Field>
-        </Fieldset>
-
-        {/* Primary contact */}
-        <Fieldset title="Primary contact">
-          <Field label="Contact name" error={errors.contact_name?.message}>
-            <input className={inputCls} {...register("contact_name")} />
-          </Field>
-          <Field label="Role">
-            <input className={inputCls} {...register("contact_role")} />
-          </Field>
-          <Field label="Cell" error={errors.contact_cell?.message}>
-            <input className={inputCls} placeholder="082 123 4567" {...register("contact_cell")} />
-          </Field>
-          <Field label="Email" error={errors.contact_email?.message}>
-            <input className={inputCls} {...register("contact_email")} />
-          </Field>
-          <Field label="ID number" error={errors.contact_id_number?.message}>
-            <input className={inputCls} placeholder="13 digits" {...register("contact_id_number")} />
-            {idSummary && <p className="mt-1 text-xs text-brand-teal">{idSummary}</p>}
-          </Field>
-        </Fieldset>
-
-        {/* Addresses */}
-        <Fieldset title="Addresses">
-          <Field label="Physical address" full>
-            <textarea rows={2} className={inputCls} {...register("physical_address")} />
-          </Field>
-          <Field label="Registered address" full>
-            <textarea rows={2} className={inputCls} {...register("registered_address")} />
-          </Field>
-          <Field label="Region">
-            <input className={inputCls} placeholder="e.g. Gauteng" {...register("region")} />
-          </Field>
-        </Fieldset>
-
-        {/* Funding need */}
-        <Fieldset title="Funding need">
-          <Field label="Funding amount (R)">
-            <input type="number" min="0" step="1000" className={inputCls} {...register("funding_amount")} />
-          </Field>
-          <Field label="Timeline">
-            <select className={inputCls} {...register("funding_timeline")}>
-              <option value="">Not set</option>
-              {FUNDING_TIMELINES.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-            </select>
-          </Field>
-          <Field label="Funding purpose" full>
-            <CheckboxGroup options={FUNDING_PURPOSES} name="funding_purpose" register={register} />
-          </Field>
-        </Fieldset>
-
-        {/* Debt & security */}
-        <Fieldset title="Debt & security">
-          <Field label="Has existing debt" full>
-            <label className="inline-flex items-center gap-2 text-sm text-brand-navy">
-              <input type="checkbox" className="h-4 w-4 rounded border-border" {...register("has_existing_debt")} />
-              This business has existing debt
-            </label>
-          </Field>
-          {hasDebt && (
-            <Field label="Existing debt details" full>
-              <textarea rows={2} className={inputCls} {...register("existing_debt_details")} />
-            </Field>
-          )}
-          <Field label="Security available" full>
-            <CheckboxGroup options={SECURITY_OPTIONS} name="security_available" register={register} />
-          </Field>
-        </Fieldset>
+        <LeadDetailSections controls={{ register, watch, setValue, errors }} industries={industries} />
 
         {/* Referral */}
         <Fieldset title="Referral">
@@ -510,15 +308,7 @@ function LeadForm({
           )}
         </Fieldset>
 
-        {/* Notes & follow-up */}
-        <Fieldset title="Notes & follow-up">
-          <Field label="Follow-up date">
-            <input type="date" className={inputCls} {...register("follow_up_date")} />
-          </Field>
-          <Field label="Initial notes" full>
-            <textarea rows={3} className={inputCls} {...register("initial_notes")} />
-          </Field>
-        </Fieldset>
+        <LeadNotesSection register={register} />
 
         {/* Hard block: an exact CIPC match against an existing lead, or (no CIPC) the
             same SA ID number as an open lead. */}
@@ -642,54 +432,4 @@ function matchLabel(m: LeadDuplicate): string {
     default:
       return where;
   }
-}
-
-function Fieldset({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <fieldset className="space-y-4 rounded-xl border border-border bg-white p-6 shadow-sm">
-      <legend className="px-1 text-sm font-semibold text-brand-navy">{title}</legend>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">{children}</div>
-    </fieldset>
-  );
-}
-
-function Field({
-  label,
-  error,
-  full,
-  children,
-}: {
-  label: string;
-  error?: string;
-  full?: boolean;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className={full ? "sm:col-span-2" : undefined}>
-      <label className={labelCls}>{label}</label>
-      {children}
-      {error && <p className={errCls}>{error}</p>}
-    </div>
-  );
-}
-
-function CheckboxGroup({
-  options,
-  name,
-  register,
-}: {
-  options: { value: string; label: string }[];
-  name: "funding_purpose" | "security_available";
-  register: ReturnType<typeof useForm<FormValues>>["register"];
-}) {
-  return (
-    <div className="flex flex-wrap gap-x-4 gap-y-2">
-      {options.map((o) => (
-        <label key={o.value} className="inline-flex items-center gap-2 text-sm text-brand-navy">
-          <input type="checkbox" value={o.value} className="h-4 w-4 rounded border-border" {...register(name)} />
-          {o.label}
-        </label>
-      ))}
-    </div>
-  );
 }

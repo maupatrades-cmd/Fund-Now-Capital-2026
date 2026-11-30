@@ -19,6 +19,14 @@ export type CoordDocument = {
   mime_type: string | null; file_size_bytes: number | null; uploaded_by_name: string | null; created_at: string;
 };
 
+// "2026-09" -> the first and last day of that month (the period of a monthly document such as a bank statement).
+export function monthBounds(month: string): { start: string; end: string } | null {
+  if (!/^\d{4}-\d{2}$/.test(month)) return null;
+  const [y, m] = month.split("-").map(Number);
+  const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  return { start: `${month}-01`, end: `${month}-${String(last).padStart(2, "0")}` };
+}
+
 const key = (e: CoordEntity | null) => ["coordinator-documents", e?.kind, e?.id] as const;
 
 export function useCoordinatorDocuments(entity: CoordEntity | null) {
