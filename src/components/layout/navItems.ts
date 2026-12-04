@@ -32,6 +32,7 @@ import {
   MailWarning,
   NotebookPen,
   PhoneCall,
+  History,
   type LucideIcon, FileBarChart } from "lucide-react";
 
 export type NavItem = {
@@ -69,6 +70,8 @@ export const NAV_ITEMS: NavItem[] = [
   { to: "/statements", label: "Statements", icon: FileText },
   { to: "/calculator", label: "Calculator", icon: Calculator },
   { to: "/activity", label: "Activity", icon: Activity },
+  // Owner-only record of everything staff did (owner, 1 Dec 2026).
+  { to: "/staff-activity", label: "Staff activity", icon: History },
   { to: "/reports", label: "Reports", icon: BarChart3 },
   { to: "/data-quality", label: "Data Quality", icon: ShieldCheck },
   { to: "/team", label: "Team", icon: UserCog },
