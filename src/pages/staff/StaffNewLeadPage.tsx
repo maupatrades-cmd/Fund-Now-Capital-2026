@@ -161,7 +161,7 @@ export default function StaffNewLeadPage() {
             <Link className="font-semibold underline" to="/staff/documents">Go to the Document tracker</Link>.
           </p>
           <PrintLeadFormButton leadId={done.leadId} />
-          {role.data === "coordinator" ? (
+          {role.data === "coordinator" || role.data === "administrator" ? (
             <div className="text-brand-navy">
               <p className="mb-2 font-semibold">Now upload the documents requested. You can also do this later from the Submission queue.</p>
               <CoordinatorDocumentsPanel key={done.leadId} leadId={done.leadId} defaultOpen />
