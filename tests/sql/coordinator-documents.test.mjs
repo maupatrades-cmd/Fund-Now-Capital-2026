@@ -76,6 +76,7 @@ test('The Sales Coordinator uploads and opens client documents; everyone else is
     // The enum migration adds 'staff'; the main migration must run after it is committed.
     await db.exec(await mig('20261119100000_staff_document_source_enum.sql'));
     await db.exec(await mig('20261119101000_coordinator_documents.sql'));
+    await db.exec(await mig('20261204090000_administrator_documents.sql'));
 
     for (const [uid, role, enabled] of [[U.owner, 'owner'], [U.coord, 'coordinator', true], [U.coordOff, 'coordinator', false],
       [U.switchboard, 'switchboard', true], [U.hr, 'hr', true], [U.field, 'field_consultant', true], [U.partner, 'partner'],
@@ -156,8 +157,14 @@ test('The Sales Coordinator uploads and opens client documents; everyone else is
     assert.equal((await q('delete from storage.objects where name = $1 returning id', [p1])).length, 0, 'registered file stays');
     assert.equal((await q('delete from storage.objects where name = $1 returning id', [p4])).length, 1, 'unregistered own file can be removed');
 
+    // 7a. The Administrator handles documents like the Sales Coordinator (owner, 4 Dec 2026): list and open.
+    await as(U.admin);
+    assert.ok((await q("select * from public.coordinator_list_documents('lead', $1)", [LEAD])).length > 0, 'administrator lists');
+    assert.ok((await q("select public.coordinator_open_document($1,'view')", [D1])).length === 1, 'administrator opens');
+    assert.equal((await q('delete from public.documents where id = $1 returning id', [D1])).length, 0, 'administrator cannot delete');
+
     // 7. Everyone else is refused: other staff roles, a switched-off coordinator, a partner.
-    for (const uid of [U.switchboard, U.hr, U.field, U.admin, U.coordOff, U.partner]) {
+    for (const uid of [U.switchboard, U.hr, U.field, U.coordOff, U.partner]) {
       await as(uid);
       await rejects(() => q("insert into storage.objects(bucket_id, name) values ('documents', $1)", [`leads/${LEAD}/${id(950)}/x.pdf`]), /row-level security/);
       await rejects(() => q("select public.coordinator_list_documents('lead', $1)", [LEAD]), /permission/);
