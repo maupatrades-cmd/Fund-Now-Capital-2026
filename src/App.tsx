@@ -90,6 +90,7 @@ import TasksPage from "@/pages/TasksPage";
 import OwnerCalendarPage from "@/pages/OwnerCalendarPage";
 import DailyLogPage from "@/pages/DailyLogPage";
 import FilesReportPage from "@/pages/FilesReportPage";
+import StaffActivityPage from "@/pages/StaffActivityPage";
 import DealPackagePage from "@/pages/DealPackagePage";
 import ClientsPage from "@/pages/ClientsPage";
 import ClientDetailPage from "@/pages/ClientDetailPage";
@@ -387,6 +388,7 @@ function AppRoutes() {
         <Route path="/funders/:id/edit" element={<FunderFormPage />} />
         <Route path="/calculator" element={<CalculatorPage />} />
         <Route path="/activity" element={<ActivityPage />} />
+        <Route path="/staff-activity" element={<StaffActivityPage />} />
         <Route path="/reports" element={<ReportsPage />} />
         <Route path="/data-quality" element={<DataQualityPage />} />
         <Route path="/statements" element={<StatementsPage />} />

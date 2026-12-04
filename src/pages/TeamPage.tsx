@@ -312,6 +312,11 @@ function TeamTable({
               <td className="px-4 py-3">
                 <div className="flex items-center gap-2 font-medium text-brand-navy">{m.full_name || "—"}
                   {m.is_active !== false ? <MeetCallButton profileId={m.id} name={m.full_name || m.email || "this person"} compact /> : null}</div>
+                {m.role !== "owner" && m.role !== "client" ? (
+                  <Link to={`/staff-activity?person=${m.id}`} className="text-xs font-semibold text-brand-teal underline-offset-2 hover:underline">
+                    View activity
+                  </Link>
+                ) : null}
                 {m.referral_partner_name && (
                   <div className="text-xs text-muted-foreground">
                     {m.is_sub_agent ? `Sub-agent under ${m.referral_partner_name}` : m.referral_partner_name}
